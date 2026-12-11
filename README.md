@@ -193,6 +193,7 @@ IAP uploads are slow unless gcloud's Python has NumPy. The deploy scripts use
 ```bash
 uv lock                 # only when you change dependencies
 ./deploy.sh             # upload working tree, uv sync --frozen, switch release, restart, health check
+                        # refuses uncommitted/untracked files; --allow-dirty overrides
 ./deploy.sh --rollback  # back to the previous release
 ```
 Releases live in `/opt/garmin-mcp/releases/<timestamp-sha>`. They are owned by root and read-only to the service, and the last 3 are kept.

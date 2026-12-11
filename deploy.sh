@@ -41,7 +41,7 @@ fi
 [[ -f uv.lock ]] || { echo "uv.lock missing; run 'uv lock'"; exit 1; }
 # The bundle is the working tree, so refuse local edits unless explicitly allowed.
 DIRTY=""
-if ! STATUS="$(git status --porcelain 2>/dev/null)"; then
+if ! STATUS="$(git status --porcelain --untracked-files=all 2>/dev/null)"; then
   [[ "$ALLOW_DIRTY" == true ]] || { echo "not a git checkout; pass --allow-dirty to deploy anyway"; exit 1; }
   DIRTY="-dirty"
 elif [[ -n "$STATUS" ]]; then

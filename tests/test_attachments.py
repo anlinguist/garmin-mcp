@@ -81,6 +81,9 @@ def test_upload_guards_and_owner_only(env, tmp_path, monkeypatch) -> None:
                                content=b"%PDF-" + b"0" * (11 * 1024 * 1024))
             assert big.status_code == 413
             assert (await c.get("/app/api/attachments/../../etc")).status_code == 404
+            # Malformed ids reach the id check itself (the path above is normalized away first).
+            for bad_id in ("zz..", "AT" + meta["id"][2:].upper(), meta["id"] + "0", "at..%2f..%2fetc"):
+                assert (await c.get(f"/app/api/attachments/{bad_id}")).status_code == 404
         async with _client(other) as c:
             assert (await c.get(f"/app/api/attachments/{meta['id']}")).status_code == 404
     asyncio.run(go())

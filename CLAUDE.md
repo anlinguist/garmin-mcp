@@ -23,6 +23,7 @@ DEV_NO_AUTH_USER=andrew uv run garmin-mcp       # then MCP Inspector -> Streamab
 cd web && bun install && bun run build   # Rabbit frontend -> src/garmin_mcp/web_dist (gitignored)
 ./deploy.sh --rabbit     # Rabbit web app only (separate rabbit.service; never restarts the MCP server)
 ./deploy.sh              # MCP server: uploads working tree over IAP, uv sync --frozen, switch release, restart, health check
+                         # refuses uncommitted/untracked files unless --allow-dirty
 ./deploy.sh --rollback   # previous release
 uv lock                  # only when dependencies change; deploy refuses without uv.lock
 ```

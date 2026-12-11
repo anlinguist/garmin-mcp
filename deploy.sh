@@ -6,6 +6,8 @@
 #   ./deploy.sh --rabbit [...]       same, for the Rabbit web app (rabbit.service, /opt/rabbit).
 #                                    Never restarts the MCP server. --rabbit --bootstrap runs
 #                                    infra/bootstrap-rabbit.sh (and re-renders the Caddyfile).
+#   --allow-dirty                    upload even with uncommitted or untracked files (refused
+#                                    by default, so only committed code reaches the VM)
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck disable=SC1091
@@ -13,10 +15,11 @@ source infra/config.env
 # shellcheck disable=SC1091
 source infra/gcloud-python.sh
 
-APP=garmin-mcp PORT=8000 MODE=deploy
+APP=garmin-mcp PORT=8000 MODE=deploy ALLOW_DIRTY=false
 for arg in "$@"; do
   case "$arg" in
     --rabbit) APP=rabbit PORT=8001 ;;
+    --allow-dirty) ALLOW_DIRTY=true ;;
     --bootstrap|--rollback) MODE="$arg" ;;
     *) echo "unknown argument: $arg"; exit 2 ;;
   esac
@@ -36,7 +39,20 @@ if [[ "$MODE" == "--rollback" ]]; then
 fi
 
 [[ -f uv.lock ]] || { echo "uv.lock missing; run 'uv lock'"; exit 1; }
-REL="$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+# The bundle is the working tree, so refuse local edits unless explicitly allowed.
+DIRTY=""
+if ! STATUS="$(git status --porcelain 2>/dev/null)"; then
+  [[ "$ALLOW_DIRTY" == true ]] || { echo "not a git checkout; pass --allow-dirty to deploy anyway"; exit 1; }
+  DIRTY="-dirty"
+elif [[ -n "$STATUS" ]]; then
+  if [[ "$ALLOW_DIRTY" != true ]]; then
+    echo "working tree has uncommitted or untracked files; commit them or pass --allow-dirty:"
+    echo "$STATUS"
+    exit 1
+  fi
+  DIRTY="-dirty"
+fi
+REL="$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD 2>/dev/null || echo nogit)$DIRTY"
 BUNDLE="$(mktemp -t garmin-mcp.XXXXXX).tgz"
 trap 'rm -f "$BUNDLE"' EXIT
 

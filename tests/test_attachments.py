@@ -55,7 +55,14 @@ def _client(app) -> httpx2.AsyncClient:
     return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=BASE)
 
 
-def test_upload_guards_and_owner_only(env, tmp_path) -> None:
+def test_upload_guards_and_owner_only(env, tmp_path, monkeypatch) -> None:
+    # Serve a stand-in frontend build so the traversal check below hits the static mount,
+    # as in production, rather than the "frontend not built" fallback (web_dist is gitignored).
+    from garmin_mcp import webapp
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html>")
+    monkeypatch.setattr(webapp, "WEB_DIST", dist)
     app, agent, _, _ = _app(env, tmp_path)
     other, *_ = _app(env, tmp_path, user="andrew")
 
@@ -74,6 +81,9 @@ def test_upload_guards_and_owner_only(env, tmp_path) -> None:
                                content=b"%PDF-" + b"0" * (11 * 1024 * 1024))
             assert big.status_code == 413
             assert (await c.get("/app/api/attachments/../../etc")).status_code == 404
+            # Malformed ids reach the id check itself (the path above is normalized away first).
+            for bad_id in ("zz..", "AT" + meta["id"][2:].upper(), meta["id"] + "0", "at..%2f..%2fetc"):
+                assert (await c.get(f"/app/api/attachments/{bad_id}")).status_code == 404
         async with _client(other) as c:
             assert (await c.get(f"/app/api/attachments/{meta['id']}")).status_code == 404
     asyncio.run(go())

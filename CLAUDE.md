@@ -54,3 +54,12 @@ Request path: `server.py` (MCPServer tools) → `tools.GarminService` (transport
 - The HTTP client is `httpx2`, not `httpx`.
 - Async tests don't use pytest-asyncio. `tests/test_auth.py` wraps them with a local `@run` decorator (`anyio.run` inside the app lifespan) and drives the real ASGI app through `httpx2.ASGITransport` with GitHub mocked by `MockTransport`.
 - Shared fakes are in `tests/conftest.py`. `FakeGarmin` includes deliberately dangerous methods (`get_sneaky`, `get_file`, `connectapi`, ...) to exercise registry blocking. `make_service()` builds a `GarminService` around the fakes.
+
+## Factory (globalhost)
+
+This repo is installed in the owner's globalhost factory at L1 (`factory.yaml`): agents plan and build only on owner-labelled issues, and the owner merges and deploys.
+
+- `factory.yaml`, `.github/**` and `CODEOWNERS` are owner-only, and so are the token and deploy paths listed under `guardrails.immutable` (`registry.py`, `auth.py`, `secrets.py`, `tokens.py`, `infra/**`, `deploy.sh`). If a change needs one, say so in the PR instead of editing it.
+- Verify as CI does (`globalhost-ci.yml`): `uv sync --locked --all-extras --all-groups`, then `cd web && bun install --frozen-lockfile && bun run build`, then `RABBIT_FAKE_GARMIN=1 uv run --locked pytest`.
+- Never use real Garmin, Google or Anthropic credentials or the `data/` directory; use the fake provider (`RABBIT_FAKE_GARMIN=1`) and the test fakes.
+- The repo is public: no domains, project IDs, allowlisted user IDs or secret names in issues, PRs or commits.

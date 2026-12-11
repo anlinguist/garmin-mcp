@@ -1,0 +1,49 @@
+# factory.yaml — spec: https://github.com/anlinguist/globalhost/blob/main/docs/FACTORY-YAML.md
+# Factory install (ONBOARDING Stage 2). Only the default branch's copy counts, and agents can't edit it.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/anlinguist/globalhost/main/schemas/factory.schema.json
+version: 1
+product: garmin-mcp
+owners:
+  - { login: anlinguist, id: 47403803 }
+autonomy: L1
+
+git:
+  defaultBranch: main
+  baseBranch: main
+
+parts:
+  # One codebase, two processes (the MCP server and the Rabbit app). web/ is Rabbit's frontend; it is built into the
+  # Python package, so it is part of this part rather than a web-app part of its own.
+  server:
+    path: .
+    profile: service
+    config:
+      # Default install (uv sync --locked, all groups) and test (uv run --locked pytest). Build the frontend first.
+      build: "cd web && bun install --frozen-lockfile && bun run build"
+      env: { RABBIT_FAKE_GARMIN: "1" }
+    # No preview: the service profile has none yet, and a VM-hosted service doesn't fit the Cloud Run preview path.
+    preview: { enabled: false }
+    # No release entry: deploys stay manual and the owner's (no adapter for this VM yet).
+
+limits:
+  maxConcurrentBuilders: 1
+  perRunUsd: 4
+  perRunMinutes: 45
+  dailyUsd: 20
+
+guardrails:
+  # Agents never change Garmin/GitHub token handling, secrets, or the deploy path: the publisher rejects any such
+  # commit, and only the owner edits these by hand.
+  immutable:
+    - "src/garmin_mcp/registry.py"
+    - "src/garmin_mcp/auth.py"
+    - "src/garmin_mcp/secrets.py"
+    - "src/garmin_mcp/tokens.py"
+    - "infra/**"
+    - "deploy.sh"
+  # Code next to the token path: agent changes need the owner's approved:load-bearing.
+  loadBearing:
+    - "src/garmin_mcp/providers/unofficial.py"
+    - "src/garmin_mcp/garminlogin.py"
+    - "src/garmin_mcp/login_cli.py"
+    - "scripts/rabbit-prod-env.sh"

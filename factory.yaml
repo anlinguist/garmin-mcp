@@ -41,9 +41,14 @@ guardrails:
     - "src/garmin_mcp/tokens.py"
     - "infra/**"
     - "deploy.sh"
+    - ".gitleaksignore"
   # Code next to the token path: agent changes need the owner's approved:load-bearing.
   loadBearing:
     - "src/garmin_mcp/providers/unofficial.py"
     - "src/garmin_mcp/garminlogin.py"
     - "src/garmin_mcp/login_cli.py"
     - "scripts/rabbit-prod-env.sh"
+    - "src/garmin_mcp/server.py"
+    - "src/garmin_mcp/config.py"
+    - "src/garmin_mcp/logs.py"
+    - "src/garmin_mcp/webauth.py"

@@ -55,7 +55,14 @@ def _client(app) -> httpx2.AsyncClient:
     return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=BASE)
 
 
-def test_upload_guards_and_owner_only(env, tmp_path) -> None:
+def test_upload_guards_and_owner_only(env, tmp_path, monkeypatch) -> None:
+    # Serve a stand-in frontend build so the traversal check below hits the static mount,
+    # as in production, rather than the "frontend not built" fallback (web_dist is gitignored).
+    from garmin_mcp import webapp
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html>")
+    monkeypatch.setattr(webapp, "WEB_DIST", dist)
     app, agent, _, _ = _app(env, tmp_path)
     other, *_ = _app(env, tmp_path, user="andrew")
 
